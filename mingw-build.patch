@@ -1,0 +1,227 @@
+diff --git a/phoenix.pro b/phoenix.pro
+index df0f4f5a..7b855eb0 100644
+--- a/phoenix.pro
++++ b/phoenix.pro
+@@ -48,7 +48,7 @@ win32 {
+     RELEASE_SCRIPT = $$(RELEASE_SCRIPT)    # environment variable set from release script
+ 
+     message("target arch: $${QMAKE_TARGET.arch}")
+-    contains(QMAKE_TARGET.arch, x86_64) {
++    contains(QMAKE_TARGET.arch, x86_64)|contains(QT_ARCH, x86_64) {
+         RELDIR = ../release64
+         DEBDIR = ../debug64
+         DEFINES += WIN64
+diff --git a/pri/libgit2detect.pri b/pri/libgit2detect.pri
+index a1c797f7..e7738c46 100644
+--- a/pri/libgit2detect.pri
++++ b/pri/libgit2detect.pri
+@@ -51,7 +51,8 @@ win32 {
+     }
+ 
+ 	INCLUDEPATH += $$LIBGIT2INCLUDE
+-    LIBS += -L$$LIBGIT2LIB -lgit2
++	LIBS += -L$$LIBGIT2LIB -lgit2
++    LIBS += -lws2_32 -lwinhttp -lcrypt32 -lole32 -lrpcrt4 -lsecur32
+ }
+ 
+ unix {
+diff --git a/pri/quazipdetect.pri b/pri/quazipdetect.pri
+index f8d6c525..00cb521d 100644
+--- a/pri/quazipdetect.pri
++++ b/pri/quazipdetect.pri
+@@ -11,7 +11,7 @@ message("Using Fritzing quazip detect script.")
+ # If you are well versed in # Qt and C/C++ please start helping around
+ # and check https://github.com/stachenov/quazip/issues/185
+ QUAZIP_VERSION=1.4
+-QUAZIP_PATH=$$absolute_path($$PWD/../../quazip-$$QT_VERSION-$$QUAZIP_VERSION)intuisphere
++QUAZIP_PATH=$$absolute_path($$PWD/../../quazip-$$QT_VERSION-$$QUAZIP_VERSION)
+ QUAZIP_INCLUDE_PATH=$$QUAZIP_PATH/include/QuaZip-Qt6-$$QUAZIP_VERSION
+ QUAZIP_LIB_PATH=$$QUAZIP_PATH/lib
+ 
+diff --git a/src/connectors/connector.cpp b/src/connectors/connector.cpp
+index 0a82d5a6..1b803a1a 100644
+--- a/src/connectors/connector.cpp
++++ b/src/connectors/connector.cpp
+@@ -42,7 +42,7 @@ Connector::Connector( ConnectorShared * connectorShared, ModelPart * modelPart)
+ }
+ 
+ Connector::~Connector() {
+-	//DebugDialog::debug(QString("deleting connector %1 %2").arg((long) this, 0, 16).arg(connectorSharedID()));
++	//DebugDialog::debug(QString("deleting connector %1 %2").arg((quintptr) this, 0, 16).arg(connectorSharedID()));
+ 	Q_FOREACH (ConnectorItem * connectorItem, m_connectorItems.values()) {
+ 		connectorItem->clearConnector();
+ 	}
+@@ -87,12 +87,12 @@ ConnectorShared * Connector::connectorShared() {
+ }
+ 
+ void Connector::addViewItem(ConnectorItem * item) {
+-	//item->debugInfo(QString("add view item c:%1 ci:%2 b:%3").arg((long) this, 0, 16).arg((long) item, 0, 16).arg((long) m_bus.data(), 0, 16));
++	//item->debugInfo(QString("add view item c:%1 ci:%2 b:%3").arg((quintptr) this, 0, 16).arg((long) item, 0, 16).arg((quintptr) m_bus.data(), 0, 16));
+ 	m_connectorItems.insert(QuickHash(item->attachedToViewID(), item->attachedToViewLayerID()), item);
+ }
+ 
+ void Connector::removeViewItem(ConnectorItem * item) {
+-	//DebugDialog::debug(QString("remove view item c:%1 ci:%2 b:%3").arg((long) this, 0, 16).arg((long) item, 0, 16).arg((long) m_bus.data(), 0, 16));
++	//DebugDialog::debug(QString("remove view item c:%1 ci:%2 b:%3").arg((quintptr) this, 0, 16).arg((long) item, 0, 16).arg((quintptr) m_bus.data(), 0, 16));
+ 	m_connectorItems.remove(QuickHash(item->attachedToViewID(), item->attachedToViewLayerID()));
+ }
+ 
+diff --git a/src/connectors/connectoritem.cpp b/src/connectors/connectoritem.cpp
+index d14220e7..c42e8140 100644
+--- a/src/connectors/connectoritem.cpp
++++ b/src/connectors/connectoritem.cpp
+@@ -324,7 +324,7 @@ ConnectorItem::ConnectorItem( Connector * connector, ItemBase * attachedTo )
+ 
+ ConnectorItem::~ConnectorItem() {
+ 	m_equalPotentialDisplayItems.removeOne(this);
+-	// DebugDialog::debug(QString("deleting connectorItem %1").arg((long) this, 0, 16));
++	// DebugDialog::debug(QString("deleting connectorItem %1").arg((quintptr) this, 0, 16));
+ 	Q_FOREACH (ConnectorItem * connectorItem, m_connectedTo) {
+ 		if (connectorItem) {
+ 			//DebugDialog::debug(QString("temp remove %1 %2").arg(this->attachedToID()).arg(connectorItem->attachedToID()));
+@@ -339,10 +339,10 @@ ConnectorItem::~ConnectorItem() {
+ void ConnectorItem::detach()
+ {
+ 	if (!m_attachedTo) {
+-		// DebugDialog::debug(QString("already detached connectorItem %1").arg((long) this, 0, 16));
++		// DebugDialog::debug(QString("already detached connectorItem %1").arg((quintptr) this, 0, 16));
+ 		return;
+ 	}
+-	// DebugDialog::debug(QString("detaching connectorItem %1").arg((long) this, 0, 16));
++	// DebugDialog::debug(QString("detaching connectorItem %1").arg((quintptr) this, 0, 16));
+ 	if (this->connector()) {
+ 		connector()->removeViewItem(this);
+ 	}
+@@ -357,7 +357,7 @@ void ConnectorItem::hoverEnterEvent ( QGraphicsSceneHoverEvent * event ) {
+ 	QPointF p = event->scenePos();
+ 
+ 	debugInfo(QString("hover %1, %2 %3 %4 %5, %6 %7")
+-		.arg((long) this, 0, 16)
++		.arg((quintptr) this, 0, 16)
+ 		.arg(sbr.left())
+ 		.arg(sbr.top())
+ 		.arg(sbr.width())
+@@ -465,7 +465,7 @@ void ConnectorItem::connectTo(ConnectorItem * connected) {
+ 	if (m_connectedTo.contains(connected)) return;
+ 
+ 	m_connectedTo.append(connected);
+-	//DebugDialog::debug(QString("connect to cc:%4 this:%1 to:%2 %3").arg((long) this, 0, 16).arg((long) connected, 0, 16).arg(connected->attachedTo()->modelPartShared()->title()).arg(m_connectedTo.count()) );
++	//DebugDialog::debug(QString("connect to cc:%4 this:%1 to:%2 %3").arg((quintptr) this, 0, 16).arg((quintptr) connected, 0, 16).arg(connected->attachedTo()->modelPartShared()->title()).arg(m_connectedTo.count()) );
+ 	QList<ConnectorItem *> visited;
+ 	restoreColor(visited);
+ 	if (m_attachedTo) {
+@@ -485,7 +485,7 @@ ConnectorItem * ConnectorItem::removeConnection(ItemBase * itemBase) {
+ 			restoreColor(visited);
+ 			if (itemBase) {
+ 				DebugDialog::debug(QString("remove from:%1 to:%2 count%3")
+-						   .arg((long) this, 0, 16)
++						   .arg((quintptr) this, 0, 16)
+ 						   .arg(itemBase->modelPartShared()->title())
+ 						   .arg(m_connectedTo.count()) );
+ 			}
+@@ -1495,7 +1495,7 @@ void ConnectorItem::collectPart(ConnectorItem * connectorItem, QList<ConnectorIt
+ 				.arg(crossConnectorItem->attachedToID())
+ 				.arg(crossConnectorItem->connectorSharedID())
+ 				.arg(crossConnectorItem->attachedToViewLayerID())
+-				.arg((long)crossConnectorItem->attachedTo(), 0, 16) );
++				.arg((quintptr) crossConnectorItem->attachedTo(), 0, 16) );
+ 			*/
+ 
+ 		}
+@@ -1520,7 +1520,7 @@ void ConnectorItem::collectPart(ConnectorItem * connectorItem, QList<ConnectorIt
+ 		.arg(connectorItem->attachedToID())
+ 		.arg(connectorItem->connectorSharedID())
+ 		.arg(connectorItem->attachedToViewLayerID())
+-		.arg((long) connectorItem->attachedTo(), 0, 16) );
++		.arg((quintptr) connectorItem->attachedTo(), 0, 16) );
+ 	*/
+ 
+ 	partsConnectors.append(connectorItem);
+@@ -1976,7 +1976,7 @@ void ConnectorItem::debugInfo(const QString & msg)
+ 	            .arg(this->attachedToViewLayerPlacement())
+ 	            .arg(QVariant::fromValue(this->attachedTo()->wireFlags()).toString())
+ 	            .arg(this->m_hybrid)
+-	            .arg((long) this->bus(), 0, 16)
++	            .arg((quintptr) this->bus(), 0, 16)
+ 	            .arg(this->m_radius)
+ 	            .arg(this->m_strokeWidth)
+ 	            .arg(p.x())
+diff --git a/src/items/itembase.cpp b/src/items/itembase.cpp
+index 4d2e2ab3..794e8d6d 100644
+--- a/src/items/itembase.cpp
++++ b/src/items/itembase.cpp
+@@ -2108,7 +2108,7 @@ void ItemBase::debugInfo2(const QString & msg) const
+ 	                   .arg(this->viewLayerID())
+ 	                   .arg(this->viewLayerPlacement())
+ 	                   .arg(QVariant::fromValue(this->wireFlags()).toString())
+-			   .arg((long) dynamic_cast<const QGraphicsItem *>(this), 0, 16)
++			   .arg((quintptr) dynamic_cast<const QGraphicsItem *>(this), 0, 16)
+ 	                   .arg(m_viewID)
+ 	                   .arg(this->zValue())
+ 	                   .arg(this->pos().x())
+diff --git a/src/items/paletteitembase.cpp b/src/items/paletteitembase.cpp
+index ec2c3ad4..9538ca92 100644
+--- a/src/items/paletteitembase.cpp
++++ b/src/items/paletteitembase.cpp
+@@ -258,7 +258,7 @@ bool PaletteItemBase::mousePressEventK(PaletteItemBase * originalItem, QGraphics
+ 			.arg(RotationAxis.x()).arg(RotationAxis.y())
+ 			.arg(OriginalTransform.m11()).arg(OriginalTransform.m12()).arg(OriginalTransform.m21()).arg(OriginalTransform.m22())
+ 			.arg(OriginalTransform.dx()).arg(OriginalTransform.dy())
+-			.arg((long) this, 0, 16)
++			.arg((quintptr) this, 0, 16)
+ 			);
+ 			*/
+ 		this->debugInfo("in rotation");
+diff --git a/src/items/via.cpp b/src/items/via.cpp
+index 8e8cffdf..2bd74ed7 100644
+--- a/src/items/via.cpp
++++ b/src/items/via.cpp
+@@ -56,11 +56,11 @@ Via::Via( ModelPart * modelPart, ViewLayer::ViewID viewID, const ViewGeometry &
+ 		DefaultAutorouteViaHoleSize = TheHoleThing.holeSize;
+ 	}
+ 
+-	//DebugDialog::debug(QString("creating via %1 %2 %3").arg((long) this, 0, 16).arg(id).arg(m_viewID));
++	//DebugDialog::debug(QString("creating via %1 %2 %3").arg((quintptr) this, 0, 16).arg(id).arg(m_viewID));
+ }
+ 
+ Via::~Via() {
+-	//DebugDialog::debug(QString("deleting via %1 %2 %3").arg((long) this, 0, 16).arg(m_id).arg(m_viewID));
++	//DebugDialog::debug(QString("deleting via %1 %2 %3").arg((quintptr) this, 0, 16).arg(m_id).arg(m_viewID));
+ }
+ 
+ void Via::initHoleSettings(HoleSettings & holeSettings)
+diff --git a/src/model/modelpart.cpp b/src/model/modelpart.cpp
+index 19c0956e..f1b0e27c 100644
+--- a/src/model/modelpart.cpp
++++ b/src/model/modelpart.cpp
+@@ -68,7 +68,7 @@ void ModelPart::commonInit(ItemType type) {
+ }
+ 
+ ModelPart::~ModelPart() {
+-	//DebugDialog::debug(QString("deleting modelpart %1 %2").arg((long) this, 0, 16).arg(m_index));
++	//DebugDialog::debug(QString("deleting modelpart %1 %2").arg((quintptr) this, 0, 16).arg(m_index));
+ 
+ 	clearOldInstanceTitle(m_instanceTitle);
+ 
+@@ -499,7 +499,7 @@ long ModelPart::nextIndex() {
+ }
+ 
+ void ModelPart::setInstanceDomElement(const QDomElement & domElement) {
+-	//DebugDialog::debug(QString("model part instance %1").arg((long) this, 0, 16));
++	//DebugDialog::debug(QString("model part instance %1").arg((quintptr) this, 0, 16));
+ 	m_instanceDomElement = domElement;
+ }
+ 
+diff --git a/src/sketch/sketchwidget.cpp b/src/sketch/sketchwidget.cpp
+index 5856e3f4..f2a95579 100644
+--- a/src/sketch/sketchwidget.cpp
++++ b/src/sketch/sketchwidget.cpp
+@@ -1042,7 +1042,7 @@ void SketchWidget::deleteItemForCommand(long id, bool deleteModelPart, bool doEm
+ void SketchWidget::deleteItem(ItemBase * itemBase, bool deleteModelPart, bool doEmit, bool later)
+ {
+ 	long id = itemBase->id();
+-	DebugDialog::debug(QString("delete item (2) %1 %2 %3 %4").arg(id).arg(itemBase->title()).arg(m_viewID).arg((long) itemBase, 0, 16) );
++	DebugDialog::debug(QString("delete item (2) %1 %2 %3 %4").arg(id).arg(itemBase->title()).arg(m_viewID).arg((quintptr) itemBase, 0, 16) );
+ 
+ 	// this is a hack to try to workaround a Qt 4.7 crash in QGraphicsSceneFindItemBspTreeVisitor::visit
+ 	// when using a custom boundingRect, after deleting an item, it still appears on the visit list.
